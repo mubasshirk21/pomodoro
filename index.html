@@ -11,6 +11,7 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <script src="config.js"></script>
+<script>window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bip=e;window.dispatchEvent(new Event("bip-ready"))});</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -100,6 +101,7 @@ body.running .dial{width:min(88vw,390px)}
 .ladder li.cur{border-color:var(--acc);color:var(--ink)}
 </style>
 <main class="view wrap" id="v-timer">
+  <div class="instBar" id="instBar" hidden><span>Install Pomodoro as an app</span><button id="instBarBtn">Install</button></div>
   <div class="tabs" role="group" aria-label="Mode">
     <button data-m="focus">Focus</button>
     <button data-m="short">Short break</button>
@@ -269,6 +271,10 @@ body.running .dial{width:min(88vw,390px)}
 .note{font-size:14px;color:var(--mute);margin:12px 0 4px}
 .note.err{color:#ff8f8f}.note:empty{display:none}
 .wide{width:100%}
+.instBar{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 10px 10px 16px;font-size:15px}
+.instBar[hidden]{display:none}
+.instBar button{border:0;background:var(--acc);color:var(--on);border-radius:999px;padding:8px 18px;font-weight:500;min-height:40px}
+body.running .instBar{display:none!important}
 .em summary{cursor:pointer;color:var(--mute);font-size:14px;padding:12px 0;min-height:44px;list-style:none}
 .em summary::-webkit-details-marker{display:none}
 .em form,#impBox{display:grid;gap:8px;margin-top:4px}
@@ -277,6 +283,11 @@ body.running .dial{width:min(88vw,390px)}
 #impBox input[type=file]{color:var(--mute);font-size:14px}
 </style>
 <section class="view" id="v-settings" hidden aria-label="Settings">
+  <div class="sec"><h2>App</h2></div>
+  <div class="card">
+    <button class="main wide" id="installBtn" hidden>Install app</button>
+    <p class="note" id="installNote" style="margin-top:0"></p>
+  </div>
   <div class="sec"><h2>Sync</h2></div>
   <div class="card" id="acct">
     <div id="acctOut">
@@ -950,6 +961,22 @@ document.addEventListener('visibilitychange',()=>{
     if(k==='scale'&&mode!=='focus'&&!tick){total=left=breakLen(mode)*60;paint()}
     if(k==='notify'&&el.checked&&'Notification' in window&&Notification.permission!=='granted')Notification.requestPermission().then(p=>{if(p!=='granted'){cfg.notify=false;el.checked=false;store.set('cfg',cfg)}})});
 });
+
+/* ---------- install as an app ---------- */
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function installUI(){
+  const ok=!!window.__bip,inst=isStandalone();
+  $('installBtn').hidden=inst||!ok;$('instBar').hidden=inst||!ok;
+  $('installNote').textContent=inst?'Installed. You\'re using the app version.':ok?'Adds Pomodoro to your home screen and app drawer, opening in its own window.':'Your browser hasn\'t offered to install yet. Reload the page once and check back here. On a laptop, look for the install icon at the right end of the address bar.';
+}
+async function doInstall(){
+  const e=window.__bip;if(!e)return;
+  e.prompt();try{await e.userChoice}catch(err){}
+  window.__bip=null;installUI();
+}
+$('installBtn').addEventListener('click',doInstall);$('instBarBtn').addEventListener('click',doInstall);
+window.addEventListener('bip-ready',installUI);window.addEventListener('appinstalled',()=>{window.__bip=null;installUI()});
+installUI();
 
 /* ---------- views ---------- */
 function showView(v){

@@ -1,6 +1,6 @@
 // Offline support: the app shell is cached so the timer opens without a connection.
 // Bump VERSION whenever you upload new files, so phones pick up the update.
-const VERSION = 'pomo-v1';
+const VERSION = 'pomo-v2';
 const CORE = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
